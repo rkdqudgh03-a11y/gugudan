@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>구구단의 신</title>
+    <style>
+        /* 기본 스타일 */
+        body {
+            font-family: 'GmarketSansMedium', 'Pretendard', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f8ff;
+            color: #333;
+            text-align: center;
+        }
+
+        /* 게임 전체를 감싸는 컨테이너 */
+        #game-container {
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 20px;
+            background-color: white;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden; 
+            border: 5px solid transparent; 
+        }
+
+        /* 투명 버튼 컨테이너 스타일 */
+        #title-container {
+            width: 5cm;
+            height: 2cm;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        #title-container h1 {
+            color: #007bff;
+            margin: 0;
+        }
+
+        /* 화면 전환 시 부드러운 효과 */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+        
+        /* 구구단 선택 버튼 그룹 및 정렬 */
+        .dan-selector-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        /* 구구단 선택 버튼 스타일 및 간격 */
+        .dan-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 10px;
+        }
+
+        .dan-btn {
+            padding: 15px 10px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .dan-btn:hover {
+            background-color: #e9ecef;
+        }
+        
+        .dan-btn.selected {
+            background-color: #007bff;
+            color: white;
+            border-color: #0056b3;
+        }
+
+        /* 문제 및 정답 입력란 스타일 */
+        #problem-area, #infinite-problem-area {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 30px 0;
+            color: #343a40;
+        }
+
+        #answer-input, #infinite-answer-input {
+            width: 100px;
+            padding: 10px;
+            font-size: 2rem;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+        }
+
+        /* 버튼 기본 스타일 */
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            background-color: #28a745;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: #218838;
+        }
+
+        .action-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 다음 단계로 넘어가는 버튼 */
+        #level-up-btn {
+            background-color: #ffc107;
+            color: #333;
+        }
+        #level-up-btn:hover {
+            background-color: #e0a800;
+        }
+        
+        #level-up-btn:disabled {
+            background-color: #ccc;
+            color: #666;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 게임 정보 표시 (점수, 단계 등) */
+        #game-info, #infinite-game-info {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        /* 메시지 스타일 */
+        #message, #infinite-message {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 40px;
+        }
+        
+        .correct { color: #28a745; }
+        .incorrect { color: #dc3545; }
+        
+        /* 연속 정답 원 컨테이너 스타일 */
+        #streak-display-container, #life-display-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: nowrap;
+            width: auto;
+            margin: 0 auto;
+            min-width: 100px;
+            gap: 5px;
+        }
+        
+        #streak-display-container.master {
+            width: 125px;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        /* 개별 연속 정답 원 스타일 */
+        .streak-circle {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background-color: #ccc;
+            border: 1px solid #999;
+            box-sizing: border-box;
+        }
+        .streak-circle.filled {
+            background-color: #28a745;
+        }
+        .streak-circle.life {
+            background-color: #28a745;
+        }
+        .streak-circle.lost {
+            background-color: #dc3545;
+        }
+
+        /* 틀린 문제 목록 스타일 */
+        #incorrect-problems-list {
+            display: flex;
+            flex-direction: column; 
+            align-items: center; 
+            gap: 10px; 
+            margin-top: 20px;
+            width: 100%; 
+        }
+
+        .problem-item {
+            padding: 15px 20px; 
+            background-color: #f8f8f8;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            font-size: 1.2rem; 
+            font-weight: bold;
+            width: 90%; 
+            max-width: 400px;
+        }
+        .problem-item:hover {
+            background-color: #e9e9e9;
+            transform: translateY(-2px);
+        }
+        .problem-item.checked {
+            background-color: #e9ecef;
+            cursor: default;
+        }
+        .problem-item .answer {
+            color: #007bff;
+            font-weight: bold;
+            display: none;
+            margin-left: 10px;
+            font-size: 2rem; 
+        }
+        .problem-item.show-answer .answer {
+            display: inline;
+        }
+        .problem-item.show-answer {
+            background-color: #d1e7dd; 
+        }
+        .problem-item .problem-text {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        #countdown-timer {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px; 
+            height: 30px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(220, 53, 69, 0.8); 
+            color: white;
+            border-radius: 5px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: none; 
+        }
+        
+        .large-text {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="title-container">
+            <h1>구구단의 신</h1>
+        </div>
+        <div id="countdown-timer">5</div> 
+
+        <div id="beginner-setup" class="screen active">
+            <h2>초보 단계</h2>
+            <p>내가 가장 어려운 구구단 하나 선택하기</p>
+            <div id="beginner-selector" class="dan-selector-group">
+                <div id="beginner-selector-top" class="dan-selector"></div>
+                <div id="beginner-selector-bottom" class="dan-selector"></div>
+            </div>
+        </div>
+
+        <div id="intermediate-setup" class="screen">
+            <h2>중수 단계</h2>
+            <p>연습할 구구단 3개를 선택하세요.</p>
+            <div id="intermediate-selector" class="dan-selector-group">
+                <div id="intermediate-selector-top" class="dan-selector"></div>
+                <div id="intermediate-selector-bottom" class="dan-selector"></div>
+            </div>
+            <button id="start-intermediate-btn" class="action-btn">중수 단계 시작!</button>
+        </div>
+
+        <div id="expert-setup" class="screen">
+            <h2>고수 단계</h2>
+            <p>연습할 구구단 5개를 선택하세요.</p>
+            <div id="expert-selector" class="dan-selector-group">
+                <div id="expert-selector-top" class="dan-selector"></div>
+                <div id="expert-selector-bottom" class="dan-selector"></div>
+            </div>
+            <button id="start-expert-btn" class="action-btn">고수 단계 시작!</button>
+        </div>
+        
+        <div id="master-setup" class="screen">
+            <h2>신(新) 단계</h2>
+            <p>이제 모든 구구단(1단 제외)에서 문제가 나옵니다!</p>
+            <button id="start-master-btn" class="action-btn">신(新) 단계 시작!</button>
+        </div>
+
+        <div id="game-play" class="screen">
+            <div id="problem-area"></div>
+            <input type="number" id="answer-input" autofocus>
+            <button id="submit-btn" class="action-btn">정답 확인</button>
+            <div id="message"></div>
+            <div id="game-info">
+                <span>단계: <b id="current-stage-display">초보</b></span>
+                <span id="score-display-container">점수: <b id="score-display">0</b></span>
+                <span>연속 정답: <span id="streak-display-container"></span></span>
+            </div>
+        </div>
+        
+        <div id="level-up" class="screen">
+            <h2>다시 풀어 보아요!</h2>
+            <p>틀렸던 문제를 확인하고 다음 단계로 나아가세요.</p>
+            <div id="incorrect-problems-list"></div>
+            <button id="level-up-btn" class="action-btn" disabled>다음 단계로</button>
+        </div>
+
+        <div id="game-clear" class="screen">
+            <h2>축하합니다!</h2>
+            <p>모든 단계를 완료했습니다!</p>
+            <button id="restart-btn" class="action-btn">처음부터 다시하기</button>
+        </div>
+
+        <div id="infinite-setup" class="screen">
+            <h2 class="large-text" style="color: blue;">무한모드 입장</h2>
+            <button id="start-infinite-btn" class="action-btn">도전하기</button>
+        </div>
+
+        <div id="infinite-play" class="screen">
+            <div id="infinite-problem-area"></div>
+            <input type="number" id="infinite-answer-input" autofocus>
+            <button id="infinite-submit-btn" class="action-btn">정답 확인</button>
+            <div id="infinite-message"></div>
+            <div id="infinite-game-info">
+                <span>점수: <b id="infinite-score-display">0</b></span>
+                <span>생명력: <span id="life-display-container"></span></span>
+            </div>
+        </div>
+
+        <div id="infinite-end" class="screen">
+            <h2 class="large-text">무한모드 종료</h2>
+            <p class="large-text">점수: <b id="final-infinite-score">0</b></p>
+            <button id="restart-from-infinite-btn" class="action-btn">처음으로</button>
+        </div>
+
+    </div>
+
+    <script>
+        // DOM 요소
+        const screens = document.querySelectorAll('.screen');
+        const gameContainer = document.getElementById('game-container');
+        const titleContainer = document.getElementById('title-container');
+        const beginnerSelectorTop = document.getElementById('beginner-selector-top');
+        const beginnerSelectorBottom = document.getElementById('beginner-selector-bottom');
+        const intermediateSelectorTop = document.getElementById('intermediate-selector-top');
+        const intermediateSelectorBottom = document.getElementById('intermediate-selector-bottom');
+        const expertSelectorTop = document.getElementById('expert-selector-top');
+        const expertSelectorBottom = document.getElementById('expert-selector-bottom');
+        const problemArea = document.getElementById('problem-area');
+        const answerInput = document.getElementById('answer-input');
+        const messageDiv = document.getElementById('message');
+        const countdownTimer = document.getElementById('countdown-timer');
+        const stageDisplay = document.getElementById('current-stage-display');
+        const scoreDisplayContainer = document.getElementById('score-display-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const streakContainer = document.getElementById('streak-display-container');
+        const incorrectProblemsList = document.getElementById('incorrect-problems-list');
+        const startIntermediateBtn = document.getElementById('start-intermediate-btn');
+        const startExpertBtn = document.getElementById('start-expert-btn');
+        const startMasterBtn = document.getElementById('start-master-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const levelUpBtn = document.getElementById('level-up-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // 게임 상태 변수
+        let currentStage = '초보';
+        let selectedDan = [];
+        let currentProblem = {};
+        let score = 0;
+        let consecutiveCorrect = 0;
+        let problemHistory = [];
+        let incorrectProblems = []; 
+        let isReviewingProblem = false; 
+        let streakGoal = 5; 
+
+        // 무한모드 변수
+        const infiniteProblemArea = document.getElementById('infinite-problem-area');
+        const infiniteAnswerInput = document.getElementById('infinite-answer-input');
+        const infiniteMessageDiv = document.getElementById('infinite-message');
+        const infiniteScoreDisplay = document.getElementById('infinite-score-display');
+        const lifeDisplayContainer = document.getElementById('life-display-container');
+        const finalInfiniteScore = document.getElementById('final-infinite-score');
+        let lives = 3;
+        let infiniteScore = 0;
+        let infiniteTimer;
+        let infiniteProblemTimeout;
+        let lastDan = 0; 
+        
+        // (기존 모드 함수들)
+        function showScreen(screenId) { screens.forEach(s => s.classList.remove('active')); document.getElementById(screenId).classList.add('active'); }
+        function createDanButtons(top, bottom, max, min) {
+            top.innerHTML = ''; bottom.innerHTML = '';
+            for (let i = min; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'dan-btn'; btn.textContent = `${i}단`; btn.dataset.dan = i;
+                btn.addEventListener('click', () => {
+                    if (max === 1) { selectedDan = [parseInt(btn.dataset.dan)]; currentStage = '초보'; startGame(); } 
+                    else {
+                        const selected = document.querySelectorAll(`#${top.parentElement.id} .dan-btn.selected`);
+                        if (btn.classList.contains('selected')) { btn.classList.remove('selected'); }
+                        else { if (selected.length < max) { btn.classList.add('selected'); } else { alert(`${max}개만 선택 가능해요!`); } }
+                    }
+                });
+                if (i <= 5) top.appendChild(btn); else bottom.appendChild(btn);
+            }
+        }
+        function generateProblem() {
+            let dan, num2, newProblem;
+            do {
+                const idx = Math.floor(Math.random() * selectedDan.length);
+                dan = selectedDan[idx]; num2 = Math.floor(Math.random() * 9) + 1;
+                newProblem = `${dan} X ${num2}`;
+            } while (problemHistory.includes(newProblem));
+            currentProblem = { text: newProblem, answer: dan * num2 };
+            problemHistory.push(newProblem); if (problemHistory.length > 5) problemHistory.shift();
+            problemArea.textContent = `${currentProblem.text} = ?`;
+            answerInput.value = ''; answerInput.focus(); messageDiv.textContent = '';
+        }
+        function updateDisplay() {
+            stageDisplay.textContent = currentStage;
+            if (currentStage === '신') {
+              scoreDisplayContainer.style.display = 'none'; streakContainer.classList.add('master');
+            } else {
+              scoreDisplayContainer.style.display = 'inline'; scoreDisplay.textContent = score; streakContainer.classList.remove('master');
+            }
+            streakContainer.innerHTML = '';
+            for (let i = 0; i < streakGoal; i++) {
+                const circle = document.createElement('div');
+                circle.className = 'streak-circle';
+                if (i < consecutiveCorrect) circle.classList.add('filled');
+                streakContainer.appendChild(circle);
+            }
+        }
+        function checkAnswer() {
+            if (submitBtn.disabled) return; const userAnswer = parseInt(answerInput.value); if (isNaN(userAnswer)) return;
+            if (userAnswer === currentProblem.answer) {
+                if (isReviewingProblem) { isReviewingProblem = false; generateProblem(); } 
+                else {
+                    if (currentStage !== '신') score++;
+                    if (consecutiveCorrect < streakGoal) consecutiveCorrect++;
+                    if ((currentStage === '신' && consecutiveCorrect >= streakGoal) || (currentStage !== '신' && consecutiveCorrect >= streakGoal && score >= 10)) {
+                        endLevel();
+                    } else { generateProblem(); }
+                }
+            } else {
+                if (!isReviewingProblem) {
+                    if (currentStage !== '신') score = Math.max(0, score - 1);
+                    consecutiveCorrect = 0;
+                    if (!incorrectProblems.some(p => p.text === currentProblem.text)) incorrectProblems.push(currentProblem);
+                    isReviewingProblem = true;
+                }
+                messageDiv.innerHTML = `아쉬워요! 정답은 <b>${currentProblem.answer}</b>이에요.`;
+                messageDiv.className = 'incorrect'; submitBtn.disabled = true;
+                setTimeout(() => {
+                    submitBtn.disabled = false; answerInput.value = ''; answerInput.focus();
+                    problemArea.textContent = `${currentProblem.text} = ?`; messageDiv.textContent = '';
+                }, 1500);
+            }
+            updateDisplay();
+        }
+        function populateReviewList() {
+            incorrectProblemsList.innerHTML = ''; levelUpBtn.disabled = true;
+            if (incorrectProblems.length > 0) {
+                incorrectProblems.forEach(p => {
+                    const item = document.createElement('button');
+                    item.className = 'problem-item'; item.innerHTML = `<span class="problem-text">${p.text} = </span><span class="answer">${p.answer}</span>`;
+                    item.addEventListener('click', () => {
+                        item.classList.add('checked', 'show-answer');
+                        if ([...incorrectProblemsList.children].every(btn => btn.classList.contains('checked'))) { levelUpBtn.disabled = false; }
+                    });
+                    incorrectProblemsList.appendChild(item);
+                });
+            } else {
+                incorrectProblemsList.innerHTML = '<p>틀린 문제가 없어요. 정말 잘했어요!</p>'; levelUpBtn.disabled = false;
+            }
+        }
+        function endLevel() {
+            if (incorrectProblems.length > 0) {
+                if (currentStage === '신') {
+                    document.querySelector('#level-up p').textContent = '당신은 구구단의 신!'; levelUpBtn.textContent = '축하합니다';
+                }
+                showScreen('level-up'); populateReviewList();
+            } else if (currentStage === '신') { showScreen('game-clear');
+            } else {
+                if (currentStage === '초보') { currentStage = '중수'; createDanButtons(intermediateSelectorTop, intermediateSelectorBottom, 3, 2); showScreen('intermediate-setup'); } 
+                else if (currentStage === '중수') { currentStage = '고수'; createDanButtons(expertSelectorTop, expertSelectorBottom, 5, 2); showScreen('expert-setup'); } 
+                else if (currentStage === '고수') { currentStage = '신'; showScreen('master-setup'); }
+            }
+        }
+        function startGame() {
+            score = 0; consecutiveCorrect = 0; problemHistory = []; incorrectProblems = []; isReviewingProblem = false;
+            streakGoal = (currentStage === '신') ? 10 : 5;
+            updateDisplay(); generateProblem(); showScreen('game-play');
+        }
+        function resetGame() {
+            currentStage = '초보';
+            document.querySelector('#level-up p').textContent = '틀렸던 문제를 확인하고 다음 단계로 나아가세요.';
+            levelUpBtn.textContent = '다음 단계로';
+            countdownTimer.style.display = 'none';
+            clearTimeout(infiniteProblemTimeout); clearInterval(infiniteTimer);
+            createDanButtons(beginnerSelectorTop, beginnerSelectorBottom, 1, 1);
+            showScreen('beginner-setup');
+        }
+
+        // --- 무한모드 함수 ---
+
+        function startInfiniteMode() {
+            lives = 3; infiniteScore = 0; lastDan = 0; problemHistory = [];
+            showScreen('infinite-play'); updateInfiniteDisplay(); generateInfiniteProblem();
+        }
+        
+        function updateInfiniteDisplay() {
+            infiniteScoreDisplay.textContent = infiniteScore; lifeDisplayContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const circle = document.createElement('div'); circle.className = 'streak-circle';
+                if (i < lives) { circle.classList.add('life'); } else { circle.classList.add('lost'); }
+                lifeDisplayContainer.appendChild(circle);
+            }
+        }
+
+        function generateInfiniteProblem() {
+            let dan, num2, newProblem;
+            do {
+                dan = Math.floor(Math.random() * 8) + 2; num2 = Math.floor(Math.random() * 9) + 1;
+                newProblem = `${dan} X ${num2}`;
+            } while (problemHistory.includes(newProblem) || dan === lastDan);
+            lastDan = dan; currentProblem = { text: newProblem, answer: dan * num2 };
+            problemHistory.push(newProblem); if (problemHistory.length > 5) problemHistory.shift();
+            infiniteProblemArea.textContent = `${currentProblem.text} = ?`;
+            infiniteAnswerInput.value = ''; infiniteAnswerInput.focus();
+            startInfiniteProblemTimer();
+        }
+
+        function startInfiniteProblemTimer() {
+            clearTimeout(infiniteProblemTimeout); clearInterval(infiniteTimer);
+            let timeLeft = 5; // 시간 5초로 변경
+            countdownTimer.textContent = timeLeft; countdownTimer.style.display = 'flex';
+            infiniteTimer = setInterval(() => {
+                timeLeft--; countdownTimer.textContent = timeLeft;
+            }, 1000);
+            infiniteProblemTimeout = setTimeout(() => {
+                clearInterval(infiniteTimer); handleLifeLost(false); // 시간 초과는 오답이 아님
+            }, 5000); // 5초
+        }
+        
+        // ✨ 수정된 함수
+        function checkInfiniteAnswer() {
+            const btn = document.getElementById('infinite-submit-btn');
+            if (btn.disabled) return;
+        
+            clearTimeout(infiniteProblemTimeout); clearInterval(infiniteTimer);
+            const userAnswer = parseInt(infiniteAnswerInput.value);
+            
+            if (!isNaN(userAnswer) && userAnswer === currentProblem.answer) {
+                // 정답일 때
+                infiniteScore++;
+                updateInfiniteDisplay(); // 점수 먼저 업데이트
+                infiniteMessageDiv.textContent = '정답입니다! 😊';
+                infiniteMessageDiv.className = 'correct';
+                
+                generateInfiniteProblem(); // 즉시 다음 문제로
+        
+                setTimeout(() => { // 잠시 후 메시지만 삭제
+                    if (infiniteMessageDiv.classList.contains('correct')) {
+                        infiniteMessageDiv.textContent = '';
+                        infiniteMessageDiv.className = '';
+                    }
+                }, 800);
+            } else {
+                // 오답일 때
+                handleLifeLost(true);
+            }
+        }
+        
+        // ✨ 수정된 함수
+        function handleLifeLost(isIncorrect) {
+            const btn = document.getElementById('infinite-submit-btn');
+            btn.disabled = true;
+            lives--;
+        
+            if (isIncorrect) { // 오답일 때만 메시지 표시
+                infiniteMessageDiv.innerHTML = `아쉬워요! 정답은 <b style="font-size: 1.5em">${currentProblem.answer}</b>입니다.`;
+                infiniteMessageDiv.className = 'incorrect';
+            }
+            
+            // 1.2초 후 다음 문제로
+            setTimeout(() => {
+                infiniteMessageDiv.textContent = '';
+                infiniteMessageDiv.className = '';
+                updateInfiniteDisplay();
+                if (lives <= 0) {
+                    endInfiniteMode();
+                } else {
+                    generateInfiniteProblem();
+                }
+                btn.disabled = false;
+            }, 1200);
+        }
+
+        function endInfiniteMode() {
+            countdownTimer.style.display = 'none';
+            finalInfiniteScore.textContent = infiniteScore;
+            showScreen('infinite-end');
+        }
+
+        // --- 이벤트 리스너 설정 ---
+
+        startIntermediateBtn.addEventListener('click', () => {
+            selectedDan = [...document.querySelectorAll('#intermediate-selector .selected')].map(b => parseInt(b.dataset.dan));
+            if (selectedDan.length !== 3) return alert('구구단을 3개 선택해주세요!');
+            currentStage = '중수'; startGame();
+        });
+        startExpertBtn.addEventListener('click', () => {
+            selectedDan = [...document.querySelectorAll('#expert-selector .selected')].map(b => parseInt(b.dataset.dan));
+            if (selectedDan.length !== 5) return alert('구구단을 5개 선택해주세요!');
+            currentStage = '고수'; startGame();
+        });
+        startMasterBtn.addEventListener('click', () => { selectedDan = [2, 3, 4, 5, 6, 7, 8, 9]; currentStage = '신'; startGame(); });
+        submitBtn.addEventListener('click', checkAnswer);
+        answerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+        levelUpBtn.addEventListener('click', () => {
+            if (currentStage === '신') { resetGame(); } 
+            else if (currentStage === '초보') { currentStage = '중수'; createDanButtons(intermediateSelectorTop, intermediateSelectorBottom, 3, 2); showScreen('intermediate-setup'); } 
+            else if (currentStage === '중수') { currentStage = '고수'; createDanButtons(expertSelectorTop, expertSelectorBottom, 5, 2); showScreen('expert-setup'); } 
+            else if (currentStage === '고수') { currentStage = '신'; showScreen('master-setup'); }
+        });
+        restartBtn.addEventListener('click', resetGame);
+        
+        // 무한모드 리스너
+        titleContainer.addEventListener('dblclick', () => {
+            if (document.getElementById('beginner-setup').classList.contains('active')) {
+                showScreen('infinite-setup');
+            }
+        });
+        document.getElementById('start-infinite-btn').addEventListener('click', startInfiniteMode);
+        document.getElementById('infinite-submit-btn').addEventListener('click', checkInfiniteAnswer);
+        infiniteAnswerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkInfiniteAnswer(); });
+        document.getElementById('restart-from-infinite-btn').addEventListener('click', resetGame);
+
+        // 초기화
+        init();
+        function init() {
+            createDanButtons(beginnerSelectorTop, beginnerSelectorBottom, 1, 1);
+            createDanButtons(intermediateSelectorTop, intermediateSelectorBottom, 3, 2);
+            createDanButtons(expertSelectorTop, expertSelectorBottom, 5, 2);
+            showScreen('beginner-setup');
+        }
+    </script>
+</body>
+</html>
